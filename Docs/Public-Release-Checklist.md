@@ -21,6 +21,7 @@
 - iPhone X / iOS 16: fresh install, Full Access OFF, type Sinhala, Backspace, Return, globe switching.
 - Full Access ON: settings propagate; all three Sinhala layouts and English work.
 - Repeated Apple → Akshara → Apple switching, including supported non-secure Lock Screen reply fields. Secure/passcode fields must use Apple's keyboard.
+- [Missing document identifier crash](Testing/Keyboard-Document-Identifier-Crash.md): repeat new-field presentation with Clipboard History ON/OFF on the affected iOS version; verify no crash and that capture resumes after attachment.
 - Type සිං and select සිංහල rapidly; every intentional tap should apply once.
 - Space acceptance OFF/ON: fresh/stale candidates, one/three candidates, exact word, completion, rapid typing, all three Sinhala layouts, autocorrect ON, second Space produces period, Backspace, middle-of-word caret, selected text, disabled predictions, emoji, Space trackpad, English-for-one-word.
 - No autocorrect or learning in fields with autocorrection disabled or structured input traits.

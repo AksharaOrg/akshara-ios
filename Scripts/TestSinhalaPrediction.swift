@@ -2,6 +2,25 @@ import Foundation
 import CoreGraphics
 import SQLite3
 
+// Reproduce UIKit's Objective-C nil document ID before an input session is
+// attached, after detachment, and while a different field becomes current.
+final class DocumentIdentityProxyFixture: NSObject {
+    @objc var documentIdentifier: NSUUID?
+}
+do {
+    let proxy = DocumentIdentityProxyFixture()
+    precondition(KeyboardDocumentIdentity.read(from: proxy) == nil)
+    let document = UUID()
+    proxy.documentIdentifier = document as NSUUID
+    precondition(KeyboardDocumentIdentity.read(from: proxy) == document)
+    proxy.documentIdentifier = nil
+    precondition(KeyboardDocumentIdentity.read(from: proxy) == nil)
+    let nextDocument = UUID()
+    proxy.documentIdentifier = nextDocument as NSUUID
+    precondition(KeyboardDocumentIdentity.read(from: proxy) == nextDocument)
+}
+print("Document identity bridges safely before attachment, after detachment and across fields")
+
 // Existing composition fixtures describe the classic engine. Restore the user's choice afterwards.
 let originalPhoneticV2 = KeyboardPreferences.defaults.object(forKey: KeyboardPreferences.smartPhoneticV2Key)
 KeyboardPreferences.defaults.set(false, forKey: KeyboardPreferences.smartPhoneticV2Key)

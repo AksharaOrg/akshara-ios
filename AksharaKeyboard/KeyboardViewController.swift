@@ -3803,8 +3803,9 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
               !activePhoneticSource.isEmpty else { return nil }
         let word = activeRenderedWord()
         guard !word.isEmpty, !autocorrectionRejection.contains(word),
-              !KeyboardPreferences.isAutocorrectProtected(word) else { return nil }
-        return .init(document: textDocumentProxy.documentIdentifier, generation: correctionGeneration,
+              !KeyboardPreferences.isAutocorrectProtected(word),
+              let document = documentIdentifierIfAvailable() else { return nil }
+        return .init(document: document, generation: correctionGeneration,
                      source: activePhoneticSource, word: word,
                      configuration: KeyboardPreferences.hotPath.smartPhonetic,
                      protectionRevision: KeyboardPreferences.protectedWordRevision)
@@ -3850,8 +3851,11 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
         guard language == .sinhala, KeyboardPreferences.hotPath.autocorrectEnabled,
               inputFieldAllowsPredictions, !isDeleteRepeatActive else { return }
         let word = activeRenderedWord()
-        guard !word.isEmpty else { invalidateSinhalaCorrection(); return }
-        let identity = SinhalaCorrectionIdentity(document: textDocumentProxy.documentIdentifier,
+        guard !word.isEmpty, let document = documentIdentifierIfAvailable() else {
+            invalidateSinhalaCorrection()
+            return
+        }
+        let identity = SinhalaCorrectionIdentity(document: document,
             generation: correctionGeneration, word: word, mode: mode, language: language,
             protectionRevision: KeyboardPreferences.protectedWordRevision)
         guard requestedCorrection != identity else { return }
@@ -3867,7 +3871,7 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
             DispatchQueue.main.async {
                 guard let self, !token.isCancelled, self.language == .sinhala,
                       self.requestedCorrection == identity, self.activeRenderedWord() == word,
-                      self.textDocumentProxy.documentIdentifier == identity.document,
+                      self.documentIdentifierIfAvailable() == identity.document,
                       KeyboardPreferences.protectedWordRevision == identity.protectionRevision else { return }
                 self.readyCorrection = ReadySinhalaCorrection(identity: identity, result: result)
             }
@@ -6411,12 +6415,12 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
     }
     private func requestClipboardCapture() {
         cancelDeferredClipboardCapture()
-        guard hasPresentedKeyboard, KeyboardPreferences.hotPath.clipboardHistoryEnabled else { return }
-        let document = textDocumentProxy.documentIdentifier
+        guard hasPresentedKeyboard, KeyboardPreferences.hotPath.clipboardHistoryEnabled,
+              let document = documentIdentifierIfAvailable() else { return }
         let delay = max(0, 0.25 - (CACurrentMediaTime() - lastInputTimestamp))
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.hasPresentedKeyboard,
-                  self.textDocumentProxy.documentIdentifier == document else { return }
+                  self.documentIdentifierIfAvailable() == document else { return }
             self.clipboardCaptureWork = nil
             if CACurrentMediaTime() - self.lastInputTimestamp < 0.25 {
                 self.requestClipboardCapture()
@@ -7570,7 +7574,7 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
     /// hosts while `_controllerState` is unset. Bridging that nil traps with
     /// `EXC_BREAKPOINT`. KVC keeps the nil so we can skip until the proxy is live.
     private func documentIdentifierIfAvailable() -> UUID? {
-        (textDocumentProxy as AnyObject).value(forKey: "documentIdentifier") as? UUID
+        KeyboardDocumentIdentity.read(from: textDocumentProxy as AnyObject)
     }
 
     /// Delete `word` only when it is still immediately before the caret.
@@ -7972,8 +7976,9 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
         if isAutocorrectionBoundary(formattedSuffix),
            KeyboardPreferences.hotPath.autocorrectEnabled, inputFieldAllowsPredictions,
            !autocorrectionRejection.contains(committedWord),
+           let document = documentIdentifierIfAvailable(),
            let replacement = readyCorrection?.replacement(for: SinhalaCorrectionIdentity(
-               document: textDocumentProxy.documentIdentifier, generation: correctionGeneration,
+               document: document, generation: correctionGeneration,
                word: committedWord, mode: mode, language: language,
                protectionRevision: KeyboardPreferences.protectedWordRevision)) {
             let styled = phoneticV2Active

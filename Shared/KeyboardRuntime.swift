@@ -5,6 +5,14 @@ import CryptoKit
 import os
 #endif
 
+/// UIKit can return nil for its nominally non-optional NSUUID while an input
+/// session attaches or detaches. Avoid Swift's unconditional UUID bridge.
+enum KeyboardDocumentIdentity {
+    static func read(from proxy: AnyObject) -> UUID? {
+        proxy.value(forKey: "documentIdentifier") as? UUID
+    }
+}
+
 /// Measurements are opt-in and contain no text, words, or touch coordinates.
 enum KeyboardPerformance {
     static let enabled = ProcessInfo.processInfo.environment["AKSHARA_PERF_TRACE"] == "1"
